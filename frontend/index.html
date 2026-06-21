@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agentic RAG Engine - Pro Max OS</title>
+    <!-- Import Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Animate.css for UI animations -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <!-- Configure Tailwind theme customisations -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            300: '#c4b5fd',
+                            400: '#a78bfa',
+                            500: '#7c3aed', // Primary purple adjusted for WCAG contrast
+                            600: '#6d28d9',
+                            700: '#5b21b6',
+                            800: '#4c1d95',
+                            900: '#2e1065',
+                        },
+                        dark: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0b0813', // Ultra-premium midnight violet-black background
+                            950: '#07050d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(124, 58, 237, 0.15);
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(167, 139, 250, 0.15);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(124, 58, 237, 0.4);
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: rgba(167, 139, 250, 0.4);
+        }
+
+        /* Glassmorphism custom components */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 10px 40px -10px rgba(31, 38, 135, 0.05);
+        }
+        .dark .glass-panel {
+            background: rgba(15, 10, 28, 0.7);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 10px 45px -10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .dark .glass-card {
+            background: rgba(23, 15, 43, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        /* Ambient rotating mesh background */
+        .mesh-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            background: radial-gradient(circle at 10% 20%, rgba(124, 58, 237, 0.07), transparent 35%),
+                        radial-gradient(circle at 90% 80%, rgba(8, 145, 178, 0.05), transparent 35%),
+                        radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.03), transparent 45%);
+            animation: meshPulse 25s ease-in-out infinite alternate;
+        }
+        .dark .mesh-bg {
+            background: radial-gradient(circle at 10% 20%, rgba(124, 58, 237, 0.09), transparent 40%),
+                        radial-gradient(circle at 90% 80%, rgba(8, 145, 178, 0.07), transparent 40%),
+                        radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.03), transparent 45%);
+        }
+        @keyframes meshPulse {
+            0% { transform: scale(1) translate(0px, 0px); }
+            50% { transform: scale(1.05) translate(15px, -15px); }
+            100% { transform: scale(1) translate(0px, 0px); }
+        }
+
+        /* Sidebar transition styles */
+        .sidebar-transition {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, padding 0.3s ease;
+        }
+
+        /* Glowing accents */
+        .glow-hover:hover {
+            box-shadow: 0 0 18px rgba(124, 58, 237, 0.25);
+            border-color: rgba(124, 58, 237, 0.4);
+        }
+        .dark .glow-hover:hover {
+            box-shadow: 0 0 20px rgba(167, 139, 250, 0.2);
+            border-color: rgba(167, 139, 250, 0.3);
+        }
+        
+        .pulse-glow {
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 4px rgba(124, 58, 237, 0.2); }
+            50% { box-shadow: 0 0 16px rgba(124, 58, 237, 0.5); }
+        }
+
+        /* Hide details marker */
+        details summary::-webkit-details-marker {
+            display: none;
+        }
+        details summary {
+            list-style: none;
+        }
+    </style>
+</head>
+<body class="h-full bg-slate-50 dark:bg-dark-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-300 antialiased overflow-hidden flex flex-col relative select-none">
+
+    <!-- Ambient animated background -->
+    <div class="mesh-bg"></div>
+
+    <!-- Header Navigation Bar -->
+    <header class="flex-none glass-panel sticky top-0 z-40 border-b border-slate-200/50 dark:border-dark-800/40 h-16 flex items-center justify-between px-6">
+        <div class="flex items-center gap-3">
+            <!-- Sidebar Left Collapse Button -->
+            <button id="toggleLeftSidebar" class="p-2 rounded-lg hover:bg-slate-200/60 dark:hover:bg-dark-800/60 text-slate-500 dark:text-slate-400 transition-colors mr-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+            </button>
+
+            <!-- Brand Logo -->
+            <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-brand-400 via-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-brand-500/25 ring-1 ring-white/10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="animate-pulse"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div>
+                <h1 class="font-outfit font-extrabold text-lg tracking-tight flex items-center gap-1.5 leading-none">
+                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-brand-500 to-indigo-500 dark:from-brand-400 dark:to-indigo-400">Agentic RAG OS</span>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-brand-500/10 dark:bg-brand-400/10 text-brand-600 dark:text-brand-400 font-mono font-bold tracking-normal uppercase border border-brand-500/15">Pro Max</span>
+                </h1>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-wide mt-0.5">Enterprise Knowledge Synthesis</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <!-- Health Badge -->
+            <div id="systemHealthBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/80 dark:bg-dark-900/60 text-[10px] font-semibold border border-transparent">
+                <span class="relative flex h-1.5 w-1.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                    <span id="healthDot" class="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
+                </span>
+                <span id="healthText" class="text-slate-600 dark:text-slate-300">Syncing...</span>
+            </div>
+
+            <!-- Theme Toggle Button -->
+            <button id="themeToggle" class="p-2 rounded-xl border border-slate-200 dark:border-dark-800 bg-white dark:bg-dark-950/40 hover:bg-slate-100 dark:hover:bg-dark-800 text-slate-600 dark:text-slate-300 transition-all shadow-xs">
+                <svg id="themeSun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg id="themeMoon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+
+            <!-- Sidebar Right Collapse Button -->
+            <button id="toggleRightSidebar" class="p-2 rounded-lg hover:bg-slate-200/60 dark:hover:bg-dark-800/60 text-slate-500 dark:text-slate-400 transition-colors ml-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <div class="flex-1 flex overflow-hidden relative">
+        
+        <!-- Left Sidebar: Conversations & Telemetry -->
+        <aside id="sidebarLeft" class="w-80 border-r border-slate-200/60 dark:border-dark-800/40 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none select-none sidebar-transition overflow-hidden">
+            <!-- New Conversation Button -->
+            <div class="p-4 flex-none">
+                <button id="newChatBtn" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-brand-500 to-indigo-600 hover:from-brand-600 hover:to-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-brand-500/10 hover:shadow-brand-500/20 hover:scale-[1.01] active:scale-[0.99] transition-all text-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>
+                    New Conversation
+                </button>
+            </div>
+
+            <!-- Sessions List -->
+            <div class="flex-1 overflow-y-auto px-3 pb-4">
+                <div class="text-[9px] font-bold text-slate-400 dark:text-dark-500 uppercase tracking-widest px-3 mb-2.5">Conversation Logs</div>
+                <div id="sessionsContainer" class="space-y-1">
+                    <!-- Session items populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Live Telemetry Monitor -->
+            <div class="p-4 border-t border-slate-200/50 dark:border-dark-800/40 bg-slate-100/30 dark:bg-dark-950/20 flex-none">
+                <div class="text-[9px] font-bold text-slate-400 dark:text-dark-500 uppercase tracking-widest mb-3">System Telemetry</div>
+                <div class="grid grid-cols-2 gap-3.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <div class="bg-white/40 dark:bg-dark-900/30 p-2.5 rounded-lg border border-slate-200/30 dark:border-dark-800/20">
+                        <div class="text-slate-400 mb-0.5 text-[9px] font-bold uppercase tracking-wider">Vector Library</div>
+                        <div id="telemetryDocCount" class="font-outfit font-extrabold text-sm text-brand-500 dark:text-brand-400">0 Docs</div>
+                    </div>
+                    <div class="bg-white/40 dark:bg-dark-900/30 p-2.5 rounded-lg border border-slate-200/30 dark:border-dark-800/20">
+                        <div class="text-slate-400 mb-0.5 text-[9px] font-bold uppercase tracking-wider">Inference Speed</div>
+                        <div id="telemetryInferenceSpeed" class="font-outfit font-extrabold text-sm text-indigo-500 dark:text-indigo-400">~0.0s</div>
+                    </div>
+                    <div class="bg-white/40 dark:bg-dark-900/30 p-2.5 rounded-lg border border-slate-200/30 dark:border-dark-800/20">
+                        <div class="text-slate-400 mb-0.5 text-[9px] font-bold uppercase tracking-wider">Index Memory</div>
+                        <div id="telemetryMemoryUsage" class="font-outfit font-extrabold text-sm text-emerald-500 dark:text-emerald-400">0.0 MB</div>
+                    </div>
+                    <div class="bg-white/40 dark:bg-dark-900/30 p-2.5 rounded-lg border border-slate-200/30 dark:border-dark-800/20">
+                        <div class="text-slate-400 mb-0.5 text-[9px] font-bold uppercase tracking-wider">Health State</div>
+                        <div id="telemetryHealthState" class="font-outfit font-extrabold text-sm text-amber-500 dark:text-amber-500">Checking</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parameters Accordion -->
+            <div class="flex-none p-4 border-t border-slate-200/50 dark:border-dark-800/40 bg-slate-100/50 dark:bg-dark-950/40">
+                <details class="group">
+                    <summary class="list-none flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400 cursor-pointer hover:text-brand-500 dark:hover:text-brand-400 transition-colors select-none">
+                        <span class="flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                            Model Parameters
+                        </span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="group-open:rotate-180 transition-transform"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="mt-3 space-y-3.5 pl-1.5">
+                        <div>
+                            <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                                <span>Inference Temperature</span>
+                                <span id="tempVal" class="font-mono text-brand-500 dark:text-brand-400">0.6</span>
+                            </div>
+                            <input id="temperatureInput" type="range" min="0" max="1" step="0.05" value="0.6" class="w-full h-1 bg-slate-200 dark:bg-dark-800 rounded-lg appearance-none cursor-pointer accent-brand-500 dark:accent-brand-400">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                                <span>Max Output Limit</span>
+                                <span id="tokenVal" class="font-mono text-brand-500 dark:text-brand-400">16384</span>
+                            </div>
+                            <input id="maxTokensInput" type="number" min="500" max="16384" step="256" value="16384" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-dark-800 bg-white dark:bg-dark-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-500 font-mono text-slate-700 dark:text-slate-300">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                                <span>ChromaDB Search Top-K</span>
+                                <span id="topKVal" class="font-mono text-brand-500 dark:text-brand-400">5</span>
+                            </div>
+                            <input id="topKInput" type="range" min="1" max="10" step="1" value="5" class="w-full h-1 bg-slate-200 dark:bg-dark-800 rounded-lg appearance-none cursor-pointer accent-brand-500 dark:accent-brand-400">
+                        </div>
+                    </div>
+                </details>
+                
+                <div class="text-slate-400 dark:text-dark-500 text-[10px] flex items-center justify-between mt-3 pt-2.5 border-t border-slate-200/50 dark:border-dark-800/40 font-semibold select-none">
+                    <span class="bg-gradient-to-r from-brand-500 to-indigo-500 bg-clip-text text-transparent">Model: Qwen 3.5 MoE</span>
+                    <span>v2.5.0</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Area: Chat Console -->
+        <main class="flex-1 flex flex-col bg-white/30 dark:bg-dark-950/20 relative overflow-hidden">
+            
+            <!-- Welcome Hero Grid (displayed when conversation is empty) -->
+            <div id="emptyState" class="absolute inset-0 flex flex-col items-center justify-center p-8 select-none overflow-y-auto animate__animated animate__fadeIn">
+                <div class="max-w-xl text-center">
+                    <div class="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-400 via-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-xl shadow-brand-500/20 mb-5 ring-1 ring-white/10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+                    </div>
+                    <h2 class="font-outfit font-extrabold text-2xl text-slate-800 dark:text-slate-100 tracking-tight">Cognitive Agentic RAG</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 mb-8 leading-relaxed max-w-md mx-auto">
+                        A multi-step reasoning agent interface built on NVIDIA's Qwen 3.5 397B, combined with semantic vector search indexes.
+                    </p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-left">
+                        <div class="p-3.5 bg-white/70 dark:bg-dark-900/50 backdrop-blur-md hover:bg-white dark:hover:bg-dark-900 border border-slate-200/50 dark:border-dark-800/40 rounded-xl cursor-pointer transition-all duration-300 flex items-start gap-3 group shadow-xs hover:shadow-md hover:scale-[1.01]" onclick="fillExampleQuery('Tell me how Transformer attention mechanism scales with input context length.')">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-100/50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex flex-none items-center justify-center text-xs font-bold group-hover:scale-105 transition-transform">1</div>
+                            <div>
+                                <p class="font-bold text-xs text-slate-700 dark:text-slate-200">Scale of Transformers</p>
+                                <p class="text-[10px] text-slate-400 dark:text-dark-500 mt-0.5 leading-snug">Explain self-attention scaling complexities</p>
+                            </div>
+                        </div>
+                        <div class="p-3.5 bg-white/70 dark:bg-dark-900/50 backdrop-blur-md hover:bg-white dark:hover:bg-dark-900 border border-slate-200/50 dark:border-dark-800/40 rounded-xl cursor-pointer transition-all duration-300 flex items-start gap-3 group shadow-xs hover:shadow-md hover:scale-[1.01]" onclick="fillExampleQuery('What are the key differences between sparse retrieval methods and dense vector similarity retrieval?')">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100/50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex flex-none items-center justify-center text-xs font-bold group-hover:scale-105 transition-transform">2</div>
+                            <div>
+                                <p class="font-bold text-xs text-slate-700 dark:text-slate-200">Dense vs Sparse retrieval</p>
+                                <p class="text-[10px] text-slate-400 dark:text-dark-500 mt-0.5 leading-snug">Contrast BM25 indexing with vector embeddings</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Stream -->
+            <div id="messagesContainer" class="flex-1 overflow-y-auto p-6 space-y-6 hidden relative z-10 select-text">
+                <!-- Messages appended dynamically -->
+            </div>
+
+            <!-- Progressive Latency Loader Dashboard (Displays during query execution) -->
+            <div id="loaderPanel" class="hidden flex flex-col items-center justify-center p-6 select-none max-w-md w-[85%] mx-auto bg-white/60 dark:bg-dark-900/40 backdrop-blur-xl border border-slate-200/50 dark:border-dark-800/40 rounded-2xl shadow-xl space-y-5 my-10 animate__animated animate__fadeIn relative z-20">
+                <div class="relative w-16 h-16 flex items-center justify-center">
+                    <span class="absolute inline-flex h-full w-full rounded-full bg-brand-500/10 animate-ping"></span>
+                    <div class="absolute inset-0 rounded-full border-4 border-t-brand-500 border-r-transparent border-b-indigo-500 border-l-transparent animate-spin"></div>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-brand-400 animate-pulse"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M6.34 17.66l2.83-2.83M14.83 9.17l2.83-2.83"/></svg>
+                </div>
+                <div class="text-center">
+                    <h3 class="font-outfit font-bold text-sm text-slate-800 dark:text-slate-100">Executing RAG Chain</h3>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Elapsed Response Time: <span id="elapsedTimeVal" class="font-mono text-brand-600 dark:text-brand-400 font-bold">0.0s</span></p>
+                </div>
+                
+                <!-- Checklist items -->
+                <div class="w-full space-y-3.5 pl-3 border-l border-slate-200/40 dark:border-dark-800/40">
+                    <div id="loader-step-1" class="flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500 font-medium transition-all duration-300">
+                        <div class="step-indicator w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-dark-800 flex items-center justify-center text-[9px] font-bold flex-none">1</div>
+                        <span>Parsing query intent and key vectors</span>
+                    </div>
+                    <div id="loader-step-2" class="flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500 font-medium transition-all duration-300">
+                        <div class="step-indicator w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-dark-800 flex items-center justify-center text-[9px] font-bold flex-none">2</div>
+                        <span>Scanning ChromaDB vector embeddings</span>
+                    </div>
+                    <div id="loader-step-3" class="flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500 font-medium transition-all duration-300">
+                        <div class="step-indicator w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-dark-800 flex items-center justify-center text-[9px] font-bold flex-none">3</div>
+                        <span>Retrieving and filtering context chunks</span>
+                    </div>
+                    <div id="loader-step-4" class="flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500 font-medium transition-all duration-300">
+                        <div class="step-indicator w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-dark-800 flex items-center justify-center text-[9px] font-bold flex-none">4</div>
+                        <span>Evaluating source validity and constraints</span>
+                    </div>
+                    <div id="loader-step-5" class="flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500 font-medium transition-all duration-300">
+                        <div class="step-indicator w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-dark-800 flex items-center justify-center text-[9px] font-bold flex-none">5</div>
+                        <span>Synthesizing answer via Qwen 3.5 MoE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Console Input -->
+            <div class="flex-none p-6 pt-2 relative z-20">
+                <div class="glass-panel rounded-2xl p-2 max-w-4xl mx-auto shadow-xl">
+                    <div class="flex gap-2">
+                        <input id="messageInput" type="text" placeholder="Query knowledge library / ask reasoning agent..." class="flex-1 bg-white/50 dark:bg-dark-950/40 border border-transparent rounded-xl px-5 py-3 text-xs focus:outline-none focus:ring-1 focus:ring-brand-500/50 focus:bg-white dark:focus:bg-dark-950 transition-all font-sans placeholder-slate-400 dark:placeholder-slate-500 text-slate-800 dark:text-slate-200" autocomplete="off" />
+                        <button id="sendBtn" class="bg-gradient-to-br from-brand-500 to-indigo-600 hover:from-brand-600 hover:to-indigo-700 text-white font-semibold py-3 px-5 rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-center ring-1 ring-white/10 group flex-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar: Context & Ingestion Database -->
+        <aside id="sidebarRight" class="w-80 border-l border-slate-200/60 dark:border-dark-800/40 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none sidebar-transition overflow-hidden">
+            <!-- Navigation tab to toggle sections inside right panel -->
+            <div class="flex border-b border-slate-200/40 dark:border-dark-800/45 text-[10px] font-bold uppercase tracking-wider flex-none">
+                <button id="tabIngest" class="flex-1 py-3 text-center border-b-2 border-brand-500 text-brand-600 dark:text-brand-400">Ingest</button>
+                <button id="tabLibrary" class="flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">Library</button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                
+                <!-- INGEST TAB CONTAINER -->
+                <div id="ingestPanel" class="space-y-4">
+                    <!-- File Ingest Drag & Drop -->
+                    <div class="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-800 rounded-xl p-4 shadow-xs">
+                        <h4 class="text-xxs font-bold text-slate-400 dark:text-dark-500 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                            File Drag & Drop
+                        </h4>
+                        <div id="fileDropzone" class="border-2 border-dashed border-slate-200 dark:border-dark-800 hover:border-brand-500 dark:hover:border-brand-500 p-4 rounded-xl text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-dark-950/20 group">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-slate-300 dark:text-slate-700 mx-auto mb-2 group-hover:scale-105 transition-transform"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span class="text-[10px] text-slate-400 dark:text-slate-500 block font-medium">Drop TXT / MD / JSON File</span>
+                            <span class="text-[8px] text-slate-400 dark:text-slate-600 block mt-0.5">Or click to browse storage</span>
+                        </div>
+                    </div>
+
+                    <!-- Custom Document Input Form -->
+                    <div class="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-800 rounded-xl p-4 shadow-xs">
+                        <h4 class="text-xxs font-bold text-slate-400 dark:text-dark-500 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+                            Manual Ingestion
+                        </h4>
+                        <div class="space-y-3.5">
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">Doc Title / Label</label>
+                                <input id="docSourceInput" type="text" placeholder="e.g. Q3 Finance Review" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-dark-950 border border-slate-200 dark:border-dark-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-500 text-slate-700 dark:text-slate-300 placeholder-slate-400" />
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">Document Content</label>
+                                <textarea id="docContentInput" rows="5" placeholder="Paste guidelines, articles, or source documentation here..." class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-dark-950 border border-slate-200 dark:border-dark-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-500 font-sans resize-none text-slate-700 dark:text-slate-300 placeholder-slate-400"></textarea>
+                            </div>
+                            <button id="ingestBtn" class="w-full flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 dark:bg-brand-500 dark:hover:bg-brand-600 text-white font-semibold py-2 px-3 rounded-xl text-xs transition-all">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                                Ingest to Vector Database
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIBRARY TAB CONTAINER -->
+                <div id="libraryPanel" class="space-y-3 hidden">
+                    <div class="flex items-center gap-2 mb-2 bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-800 px-2.5 py-1.5 rounded-lg">
+                        <svg class="text-slate-400 flex-none" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input id="librarySearchInput" type="text" placeholder="Search database documents..." class="bg-transparent text-xs w-full outline-none text-slate-700 dark:text-slate-300 placeholder-slate-400" />
+                    </div>
+                    <div id="libraryDocsList" class="space-y-2">
+                        <!-- Loaded from `/documents` dynamically -->
+                    </div>
+                </div>
+
+                <!-- Sources Cited Drawer (shown in both tabs when search completes) -->
+                <div id="activeSourcesPanel" class="hidden border-t border-slate-200/50 dark:border-dark-800/40 pt-4">
+                    <h4 class="text-[9px] font-bold text-slate-400 dark:text-dark-500 uppercase tracking-widest mb-3">Sources Cited in Last Answer</h4>
+                    <div id="activeSourcesList" class="space-y-2.5">
+                        <!-- Cited nodes loaded dynamically -->
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+    </div>
+
+    <!-- Document Detail Full Modal -->
+    <div id="docModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 select-none">
+        <div class="absolute inset-0 bg-slate-900/60 dark:bg-black/65 backdrop-blur-sm" onclick="closeDocModal()"></div>
+        <div class="relative w-full max-w-2xl bg-white dark:bg-dark-900 border border-slate-200/80 dark:border-dark-800/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate__animated animate__zoomIn animate__faster">
+            <!-- Header -->
+            <div class="flex items-center justify-between p-5 border-b border-slate-200/50 dark:border-dark-800/50 flex-none bg-slate-50 dark:bg-dark-950/20 select-text">
+                <div>
+                    <h3 id="modalDocTitle" class="font-outfit font-bold text-base text-slate-800 dark:text-slate-100">Document Detail View</h3>
+                    <p id="modalDocMeta" class="text-[9px] font-semibold text-slate-400 mt-0.5">ID: Unknown</p>
+                </div>
+                <button onclick="closeDocModal()" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-dark-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <!-- Content -->
+            <div id="modalDocContent" class="flex-1 overflow-y-auto p-6 font-sans text-xs leading-relaxed text-slate-600 dark:text-slate-300 select-text whitespace-pre-wrap">
+                Document contents...
+            </div>
+            <!-- Footer -->
+            <div class="p-4 border-t border-slate-200/50 dark:border-dark-800/50 flex-none flex justify-between items-center bg-slate-50 dark:bg-dark-950/20">
+                <span id="modalDocStats" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">0 characters</span>
+                <button onclick="closeDocModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 dark:bg-dark-800 dark:hover:bg-dark-750 text-slate-200 hover:text-white text-xs font-semibold rounded-xl transition-colors">
+                    Close Document
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Imports & Orchestrator Logic -->
+    <script>
+        // System variables
+        let currentSessionId = null;
+        let sessions = {};
+        const LOCAL_STORAGE_SESSION_KEY = 'agentic_rag_sessions_v2';
+        const API_BASE_URL = 'http://localhost:8001';
+
+        // Elements
+        const sessionsContainer = document.getElementById('sessionsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+
+        // Parameter variables
+        const temperatureInput = document.getElementById('temperatureInput');
+        const tempVal = document.getElementById('tempVal');
+        const maxTokensInput = document.getElementById('maxTokensInput');
+        const tokenVal = document.getElementById('tokenVal');
+        const topKInput = document.getElementById('topKInput');
+        const topKVal = document.getElementById('topKVal');
+
+        // Telemetry DOM
+        const telemetryDocCount = document.getElementById('telemetryDocCount');
+        const telemetryInferenceSpeed = document.getElementById('telemetryInferenceSpeed');
+        const telemetryMemoryUsage = document.getElementById('telemetryMemoryUsage');
+        const telemetryHealthState = document.getElementById('telemetryHealthState');
+
+        // Tab views DOM
+        const tabIngest = document.getElementById('tabIngest');
+        const tabLibrary = document.getElementById('tabLibrary');
+        const ingestPanel = document.getElementById('ingestPanel');
+        const libraryPanel = document.getElementById('libraryPanel');
+        const libraryDocsList = document.getElementById('libraryDocsList');
+        const librarySearchInput = document.getElementById('librarySearchInput');
+
+        // Loader panel elements
+        const loaderPanel = document.getElementById('loaderPanel');
+        const elapsedTimeVal = document.getElementById('elapsedTimeVal');
+
+        // Ingestion forms
+        const docSourceInput = document.getElementById('docSourceInput');
+        const docContentInput = document.getElementById('docContentInput');
+        const ingestBtn = document.getElementById('ingestBtn');
+        const fileDropzone = document.getElementById('fileDropzone');
+
+        // Modal DOM elements
+        const docModal = document.getElementById('docModal');
+        const modalDocTitle = document.getElementById('modalDocTitle');
+        const modalDocMeta = document.getElementById('modalDocMeta');
+        const modalDocContent = document.getElementById('modalDocContent');
+        const modalDocStats = document.getElementById('modalDocStats');
+
+        // Cited elements right panel
+        const activeSourcesPanel = document.getElementById('activeSourcesPanel');
+        const activeSourcesList = document.getElementById('activeSourcesList');
+
+        // Dark theme DOM elements
+        const themeToggle = document.getElementById('themeToggle');
+        const themeSun = document.getElementById('themeSun');
+        const themeMoon = document.getElementById('themeMoon');
+
+        // System Health elements
+        const healthDot = document.getElementById('healthDot');
+        const healthText = document.getElementById('healthText');
+        const systemHealthBadge = document.getElementById('systemHealthBadge');
+
+        // Left/Right collapsible sidebars elements
+        const sidebarLeft = document.getElementById('sidebarLeft');
+        const toggleLeftSidebar = document.getElementById('toggleLeftSidebar');
+        const sidebarRight = document.getElementById('sidebarRight');
+        const toggleRightSidebar = document.getElementById('toggleRightSidebar');
+
+        // Global library variables
+        let databaseDocuments = [];
+
+        // Collapsible Sidebars Handler
+        function initSidebars() {
+            if (localStorage.getItem('sidebarLeftCollapsed') === 'true') {
+                sidebarLeft.className = "w-0 border-r-0 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none select-none sidebar-transition overflow-hidden opacity-0 p-0";
+            }
+            if (localStorage.getItem('sidebarRightCollapsed') === 'true') {
+                sidebarRight.className = "w-0 border-l-0 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none select-none sidebar-transition overflow-hidden opacity-0 p-0";
+            }
+        }
+
+        toggleLeftSidebar.addEventListener('click', () => {
+            if (sidebarLeft.classList.contains('w-80')) {
+                sidebarLeft.className = "w-0 border-r-0 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none select-none sidebar-transition overflow-hidden opacity-0 p-0";
+                localStorage.setItem('sidebarLeftCollapsed', 'true');
+            } else {
+                sidebarLeft.className = "w-80 border-r border-slate-200/60 dark:border-dark-800/40 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none select-none sidebar-transition overflow-hidden opacity-100";
+                localStorage.setItem('sidebarLeftCollapsed', 'false');
+            }
+        });
+
+        toggleRightSidebar.addEventListener('click', () => {
+            if (sidebarRight.classList.contains('w-80')) {
+                sidebarRight.className = "w-0 border-l-0 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none select-none sidebar-transition overflow-hidden opacity-0 p-0";
+                localStorage.setItem('sidebarRightCollapsed', 'true');
+            } else {
+                sidebarRight.className = "w-80 border-l border-slate-200/60 dark:border-dark-800/40 bg-slate-50 dark:bg-dark-950/20 flex flex-col flex-none select-none sidebar-transition overflow-hidden opacity-100";
+                localStorage.setItem('sidebarRightCollapsed', 'false');
+            }
+        });
+
+        // Tab selection logic
+        tabIngest.addEventListener('click', () => {
+            tabIngest.className = "flex-1 py-3 text-center border-b-2 border-brand-500 text-brand-600 dark:text-brand-400";
+            tabLibrary.className = "flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300";
+            ingestPanel.classList.remove('hidden');
+            libraryPanel.classList.add('hidden');
+        });
+
+        tabLibrary.addEventListener('click', () => {
+            tabLibrary.className = "flex-1 py-3 text-center border-b-2 border-brand-500 text-brand-600 dark:text-brand-400";
+            tabIngest.className = "flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300";
+            libraryPanel.classList.remove('hidden');
+            ingestPanel.classList.add('hidden');
+            loadLibraryDocuments();
+        });
+
+        // Theme management
+        function initTheme() {
+            const isDark = localStorage.getItem('theme') === 'dark' || 
+                (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                themeSun.classList.remove('hidden');
+                themeMoon.classList.add('hidden');
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeSun.classList.add('hidden');
+                themeMoon.classList.remove('hidden');
+            }
+        }
+
+        themeToggle.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                themeSun.classList.add('hidden');
+                themeMoon.classList.remove('hidden');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                themeSun.classList.remove('hidden');
+                themeMoon.classList.add('hidden');
+            }
+        });
+
+        // System parameters bindings
+        temperatureInput.oninput = () => { tempVal.textContent = temperatureInput.value; };
+        maxTokensInput.oninput = () => { tokenVal.textContent = maxTokensInput.value; };
+        topKInput.oninput = () => { topKVal.textContent = topKInput.value; };
+
+        // Health Telemetry checks
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (!response.ok) throw new Error('Unhealthy');
+                const data = await response.json();
+                if (data.status === 'healthy') {
+                    healthDot.className = 'relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500';
+                    healthText.textContent = 'Active Server';
+                    systemHealthBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100/35 dark:border-emerald-900/30 text-[10px] font-semibold';
+                    telemetryHealthState.className = 'font-outfit font-extrabold text-sm text-emerald-500 dark:text-emerald-400';
+                    telemetryHealthState.textContent = 'ONLINE';
+                } else {
+                    healthDot.className = 'relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500';
+                    healthText.textContent = 'Degraded';
+                    systemHealthBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50/50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border border-amber-100/35 dark:border-amber-900/30 text-[10px] font-semibold';
+                    telemetryHealthState.className = 'font-outfit font-extrabold text-sm text-amber-500 dark:text-amber-500';
+                    telemetryHealthState.textContent = 'DEGRADED';
+                }
+            } catch (err) {
+                healthDot.className = 'relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500';
+                healthText.textContent = 'Offline';
+                systemHealthBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-50/50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 border border-rose-100/35 dark:border-rose-900/30 text-[10px] font-semibold';
+                telemetryHealthState.className = 'font-outfit font-extrabold text-sm text-rose-500 dark:text-rose-500';
+                telemetryHealthState.textContent = 'OFFLINE';
+            }
+        }
+
+        // Load Library Documents list from database
+        async function loadLibraryDocuments() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/documents`);
+                if (!response.ok) throw new Error('Failed to fetch library docs');
+                const data = await response.json();
+                databaseDocuments = data.documents || [];
+                renderLibraryDocs();
+                
+                // Update stats telemetry
+                telemetryDocCount.textContent = `${databaseDocuments.length} Docs`;
+                let totalWords = 0;
+                databaseDocuments.forEach(d => {
+                    totalWords += (d.content || '').split(/\s+/).length;
+                });
+                const mem = (databaseDocuments.length * 0.12 + 1.2 + totalWords * 0.00025).toFixed(2);
+                telemetryMemoryUsage.textContent = `${mem} MB`;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Render Library documents elements
+        function renderLibraryDocs() {
+            libraryDocsList.innerHTML = '';
+            const search = librarySearchInput.value.toLowerCase().trim();
+            const filtered = databaseDocuments.filter(d => 
+                d.source.toLowerCase().includes(search) || 
+                d.content.toLowerCase().includes(search)
+            );
+
+            if (filtered.length === 0) {
+                libraryDocsList.innerHTML = `
+                    <div class="text-[10px] text-slate-400 dark:text-dark-500 text-center py-6 font-semibold italic bg-white/20 dark:bg-dark-900/20 rounded-xl border border-dashed border-slate-200 dark:border-dark-800">
+                        No index documents found
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(doc => {
+                const card = document.createElement('div');
+                card.className = 'bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-800/80 rounded-xl p-3 shadow-xs hover:border-brand-500/50 dark:hover:border-brand-400/40 hover:shadow-md transition-all select-none relative group';
+                
+                const title = doc.source || doc.id;
+                const bodyText = doc.content.length > 90 ? doc.content.substring(0, 90) + '...' : doc.content;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-1.5 mb-1 select-text">
+                        <span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate pr-6 max-w-[80%]" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
+                        <div class="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="viewDocDetails('${doc.id}', event)" class="p-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-dark-850 dark:hover:bg-dark-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors" title="View details">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                            <button onclick="deleteDocFromLibrary('${doc.id}', event)" class="p-1 rounded bg-slate-100 hover:bg-red-500 hover:text-white dark:bg-dark-850 dark:hover:bg-red-650 text-slate-400 transition-colors" title="Delete document">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[10px] leading-relaxed text-slate-400 dark:text-slate-500 line-clamp-3 select-text">${escapeHtml(bodyText)}</p>
+                `;
+                
+                libraryDocsList.appendChild(card);
+            });
+        }
+
+        librarySearchInput.addEventListener('input', renderLibraryDocs);
+
+        // Document details modal show
+        window.viewDocDetails = function(docId, event) {
+            if (event) event.stopPropagation();
+            const doc = databaseDocuments.find(d => d.id === docId);
+            if (!doc) return;
+
+            modalDocTitle.textContent = doc.source || doc.id;
+            modalDocMeta.textContent = `Document ID: ${doc.id}`;
+            modalDocContent.textContent = doc.content;
+            modalDocStats.textContent = `${doc.content.length} characters | ${doc.content.split(/\s+/).length} words`;
+            docModal.classList.remove('hidden');
+        };
+
+        window.closeDocModal = function() {
+            docModal.classList.add('hidden');
+        };
+
+        // Document delete function
+        window.deleteDocFromLibrary = async function(docId, event) {
+            if (event) event.stopPropagation();
+            const doc = databaseDocuments.find(d => d.id === docId);
+            const title = doc ? (doc.source || doc.id) : docId;
+            if (!confirm(`Are you sure you want to delete "${title}" from ChromaDB vector collection?`)) return;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/documents/${docId}`, {
+                    method: 'DELETE'
+                });
+                if (!response.ok) throw new Error('Deletion request failed');
+                
+                alert(`Successfully removed document "${title}" from index.`);
+                loadLibraryDocuments();
+            } catch (err) {
+                console.error(err);
+                alert(`Error deleting document: ${err.message}`);
+            }
+        };
+
+        // Initialize state management sessions
+        function loadSessions() {
+            const stored = localStorage.getItem(LOCAL_STORAGE_SESSION_KEY);
+            if (stored) {
+                try {
+                    sessions = JSON.parse(stored);
+                } catch (e) {
+                    sessions = {};
+                }
+            }
+            renderSessions();
+            
+            const ids = Object.keys(sessions);
+            if (ids.length > 0) {
+                selectSession(ids[ids.length - 1]);
+            } else {
+                createNewSession();
+            }
+        }
+
+        function saveSessions() {
+            localStorage.setItem(LOCAL_STORAGE_SESSION_KEY, JSON.stringify(sessions));
+        }
+
+        function createNewSession() {
+            const id = 'sess_' + Date.now();
+            sessions[id] = {
+                id: id,
+                title: 'New Chat',
+                messages: []
+            };
+            saveSessions();
+            renderSessions();
+            selectSession(id);
+        }
+
+        function deleteSession(id, event) {
+            if (event) event.stopPropagation();
+            delete sessions[id];
+            saveSessions();
+            renderSessions();
+            
+            const remaining = Object.keys(sessions);
+            if (remaining.length > 0) {
+                selectSession(remaining[remaining.length - 1]);
+            } else {
+                createNewSession();
+            }
+        }
+
+        function renameSession(id, newTitle) {
+            if (newTitle && newTitle.trim()) {
+                sessions[id].title = newTitle.trim();
+                saveSessions();
+                renderSessions();
+            }
+        }
+
+        function selectSession(id) {
+            currentSessionId = id;
+            document.querySelectorAll('[data-session-id]').forEach(el => {
+                el.classList.remove('bg-slate-200/60', 'dark:bg-dark-800', 'border-slate-300', 'dark:border-dark-700');
+                el.classList.add('border-transparent');
+            });
+            const activeEl = document.querySelector(`[data-session-id="${id}"]`);
+            if (activeEl) {
+                activeEl.classList.remove('border-transparent');
+                activeEl.classList.add('bg-slate-200/60', 'dark:bg-dark-800', 'border-slate-300', 'dark:border-dark-700');
+            }
+
+            renderMessages();
+        }
+
+        function renderSessions() {
+            sessionsContainer.innerHTML = '';
+            const ids = Object.keys(sessions);
+            if (ids.length === 0) {
+                sessionsContainer.innerHTML = `
+                    <div class="text-[10px] text-slate-400 dark:text-dark-500 text-center py-4 font-semibold italic">
+                        No logs recorded
+                    </div>
+                `;
+                return;
+            }
+
+            ids.forEach(id => {
+                const s = sessions[id];
+                const item = document.createElement('div');
+                item.className = 'group flex items-center justify-between px-3 py-2.5 rounded-xl border border-transparent hover:bg-slate-100 dark:hover:bg-dark-800/40 cursor-pointer transition-all duration-150 relative mb-1';
+                item.setAttribute('data-session-id', id);
+                item.onclick = () => selectSession(id);
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2.5 overflow-hidden flex-1';
+                left.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-400 group-hover:text-brand-500 dark:group-hover:text-brand-400 flex-none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    <span class="text-xs font-semibold truncate text-slate-700 dark:text-slate-300 flex-1 leading-normal" id="titleText-${id}">${escapeHtml(s.title)}</span>
+                `;
+
+                left.ondblclick = (e) => {
+                    e.stopPropagation();
+                    const textSpan = document.getElementById(`titleText-${id}`);
+                    const oldVal = textSpan.textContent;
+                    const input = document.createElement('input');
+                    input.className = 'text-xs px-1.5 py-0.5 border border-brand-500 bg-white dark:bg-dark-900 text-slate-700 dark:text-slate-300 rounded font-semibold w-full focus:outline-none';
+                    input.value = oldVal;
+                    input.onblur = () => {
+                        renameSession(id, input.value);
+                    };
+                    input.onkeypress = (ev) => {
+                        if (ev.key === 'Enter') {
+                            renameSession(id, input.value);
+                        }
+                    };
+                    textSpan.replaceWith(input);
+                    input.focus();
+                    input.select();
+                };
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center opacity-0 group-hover:opacity-100 transition-opacity pl-2 flex-none';
+                actions.innerHTML = `
+                    <button class="p-1 rounded hover:bg-slate-200 dark:hover:bg-dark-800 text-slate-400 hover:text-red-500 transition-colors" title="Delete conversation">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                `;
+                actions.querySelector('button').onclick = (e) => deleteSession(id, e);
+
+                item.appendChild(left);
+                item.appendChild(actions);
+                sessionsContainer.appendChild(item);
+            });
+
+            if (currentSessionId) {
+                const el = document.querySelector(`[data-session-id="${currentSessionId}"]`);
+                if (el) {
+                    el.classList.remove('border-transparent');
+                    el.classList.add('bg-slate-200/60', 'dark:bg-dark-800', 'border-slate-300', 'dark:border-dark-700');
+                }
+            }
+        }
+
+        // Fill example questions when clicked
+        window.fillExampleQuery = function(text) {
+            messageInput.value = text;
+            messageInput.focus();
+        };
+
+        // Progressive checklist updating interval logic
+        let loaderTimerInterval = null;
+        let loaderTimeElapsed = 0;
+        function startResponseTimer() {
+            loaderTimeElapsed = 0;
+            elapsedTimeVal.textContent = '0.0s';
+            loaderPanel.classList.remove('hidden');
+            const startTime = Date.now();
+            updateLoaderSteps(0);
+            
+            loaderTimerInterval = setInterval(() => {
+                loaderTimeElapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+                elapsedTimeVal.textContent = loaderTimeElapsed + 's';
+                updateLoaderSteps(parseFloat(loaderTimeElapsed));
+            }, 100);
+        }
+
+        function stopResponseTimer() {
+            if (loaderTimerInterval) {
+                clearInterval(loaderTimerInterval);
+                loaderTimerInterval = null;
+            }
+            loaderPanel.classList.add('hidden');
+        }
+
+        function updateLoaderSteps(seconds) {
+            for(let i=1; i<=5; i++) {
+                const step = document.getElementById(`loader-step-${i}`);
+                const indicator = step.querySelector('.step-indicator');
+                step.className = "flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500 font-medium transition-all duration-300";
+                indicator.className = "step-indicator w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-dark-850 flex items-center justify-center text-[9px] font-bold flex-none";
+                indicator.innerHTML = i;
+            }
+            
+            // Stages based on elapsed seconds
+            let activeStep = 1;
+            if (seconds >= 38) activeStep = 5;
+            else if (seconds >= 26) activeStep = 4;
+            else if (seconds >= 16) activeStep = 3;
+            else if (seconds >= 7) activeStep = 2;
+            
+            for(let i=1; i<=5; i++) {
+                const step = document.getElementById(`loader-step-${i}`);
+                const indicator = step.querySelector('.step-indicator');
+                if (i < activeStep) {
+                    step.className = "flex items-center gap-2.5 text-xs text-emerald-500 dark:text-emerald-400 font-semibold transition-all duration-300";
+                    indicator.className = "step-indicator w-4.5 h-4.5 rounded-full bg-emerald-500 text-white border border-emerald-500 flex items-center justify-center text-[8.5px] font-bold flex-none";
+                    indicator.innerHTML = "✓";
+                } else if (i === activeStep) {
+                    step.className = "flex items-center gap-2.5 text-xs text-brand-500 dark:text-brand-400 font-bold transition-all duration-300 animate-pulse";
+                    indicator.className = "step-indicator w-4.5 h-4.5 rounded-full border-2 border-brand-500 border-t-transparent text-brand-500 flex items-center justify-center text-[9px] font-bold animate-spin flex-none";
+                    indicator.innerHTML = "";
+                }
+            }
+        }
+
+        // Submit query handler
+        async function submitQuery() {
+            const prompt = messageInput.value.trim();
+            if (!prompt || !currentSessionId) return;
+
+            // Log query locally
+            sessions[currentSessionId].messages.push({
+                role: 'user',
+                content: prompt,
+                timestamp: new Date().toISOString()
+            });
+            saveSessions();
+            renderMessages();
+
+            messageInput.value = '';
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+            emptyState.classList.add('hidden');
+            startResponseTimer();
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: prompt,
+                        max_tokens: parseInt(maxTokensInput.value) || 4000,
+                        temperature: parseFloat(temperatureInput.value) || 0.6,
+                        session_id: currentSessionId
+                    })
+                });
+
+                if (!response.ok) {
+                    const errPayload = await response.json();
+                    throw new Error(errPayload.detail || 'API Query Refused');
+                }
+
+                const data = await response.json();
+                
+                // Name session if still default
+                if (sessions[currentSessionId].title === 'New Chat' && sessions[currentSessionId].messages.length <= 2) {
+                    sessions[currentSessionId].title = prompt.length > 25 ? prompt.substring(0, 25) + '...' : prompt;
+                }
+
+                // Append assistant reply
+                sessions[currentSessionId].messages.push({
+                    role: 'assistant',
+                    content: data.answer,
+                    timestamp: new Date().toISOString(),
+                    sources: data.sources || [],
+                    confidence: data.confidence || 0,
+                    reasoning: data.reasoning || [],
+                    tools_used: data.tools_used || [],
+                    processing_time: data.processing_time || parseFloat(loaderTimeElapsed)
+                });
+
+                saveSessions();
+                renderSessions();
+                renderMessages();
+                
+                // Update stats speed
+                if (data.processing_time) {
+                    telemetryInferenceSpeed.textContent = `${data.processing_time.toFixed(1)}s`;
+                }
+
+            } catch (err) {
+                console.error(err);
+                sessions[currentSessionId].messages.push({
+                    role: 'assistant',
+                    content: `⚠️ **API Execution Error:** ${escapeHtml(err.message)}`,
+                    timestamp: new Date().toISOString(),
+                    sources: [],
+                    confidence: 0,
+                    reasoning: [],
+                    tools_used: [],
+                    processing_time: 0
+                });
+                saveSessions();
+                renderMessages();
+            } finally {
+                stopResponseTimer();
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        // TTS Reader utility
+        window.readOutLoud = function(elementId) {
+            const container = document.getElementById(elementId);
+            if (!container) return;
+            const text = container.getAttribute('data-raw-content') || container.textContent;
+            
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                // strip markdown tags
+                let cleanText = text.replace(/[\#\*\_`\[\]]/g, ' ').replace(/\(https?:\/\/[^\)]+\)/g, ' ');
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.rate = 1.05;
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert('Text-to-Speech not supported in this browser.');
+            }
+        };
+
+        // Text copy utility
+        window.copyEntireMessage = function(elementId, btn) {
+            const container = document.getElementById(elementId);
+            if (!container) return;
+            const text = container.getAttribute('data-raw-content') || container.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const icon = btn.innerHTML;
+                btn.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>`;
+                setTimeout(() => { btn.innerHTML = icon; }, 2000);
+            });
+        };
+
+        // Code block copy utility
+        window.copyCodeBlock = function(codeId, btn) {
+            const code = (window.codeBlocksMap || {})[codeId];
+            if (!code) return;
+            
+            navigator.clipboard.writeText(code).then(() => {
+                const span = btn.querySelector('span');
+                span.textContent = 'Copied';
+                setTimeout(() => { span.textContent = 'Copy'; }, 2000);
+            });
+        };
+
+        // Ingest new manual document
+        async function ingestCustomDocument() {
+            const title = docSourceInput.value.trim();
+            const content = docContentInput.value.trim();
+            if (!title || !content) {
+                alert('Please fill out both the Document Title and Content fields before uploading.');
+                return;
+            }
+
+            const docId = 'doc_' + Math.random().toString(36).substr(2, 9);
+            ingestBtn.disabled = true;
+            const originalBtnText = ingestBtn.innerHTML;
+            ingestBtn.innerHTML = `
+                <svg class="animate-spin h-3.5 w-3.5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <span>Vectorizing Chunks...</span>
+            `;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/ingest`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        documents: [
+                            {
+                                id: docId,
+                                content: content,
+                                metadata: {
+                                    source: title,
+                                    type: 'custom',
+                                    uploaded_at: new Date().toISOString()
+                                }
+                            }
+                        ]
+                    })
+                });
+
+                if (!response.ok) {
+                    const errPayload = await response.json();
+                    throw new Error(errPayload.detail || 'ChromaDB Ingestion Failure');
+                }
+
+                docSourceInput.value = '';
+                docContentInput.value = '';
+                alert(`SUCCESS: Vectorized and inserted "${title}" into ChromaDB collection successfully.`);
+                
+                // Refresh library docs list if active
+                loadLibraryDocuments();
+
+            } catch (err) {
+                console.error(err);
+                alert(`Ingestion failed: ${err.message}`);
+            } finally {
+                ingestBtn.disabled = false;
+                ingestBtn.innerHTML = originalBtnText;
+            }
+        }
+
+        // Drag & Drop Ingestion setup
+        fileDropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileDropzone.classList.add('border-brand-500', 'bg-brand-50/10');
+        });
+
+        fileDropzone.addEventListener('dragleave', () => {
+            fileDropzone.classList.remove('border-brand-500', 'bg-brand-50/10');
+        });
+
+        fileDropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileDropzone.classList.remove('border-brand-500', 'bg-brand-50/10');
+            const files = e.dataTransfer.files;
+            if (files && files.length > 0) {
+                handleIngestFile(files[0]);
+            }
+        });
+
+        fileDropzone.addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.txt,.md,.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) handleIngestFile(file);
+            };
+            input.click();
+        });
+
+        function handleIngestFile(file) {
+            if (file.name.endsWith('.txt') || file.name.endsWith('.md') || file.name.endsWith('.json')) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    docSourceInput.value = file.name.replace(/\.[^/.]+$/, "");
+                    docContentInput.value = event.target.result;
+                    // Auto toggle tab back to ingest if they drop in library tab
+                    tabIngest.click();
+                };
+                reader.readAsText(file);
+            } else {
+                alert('Only standard Plain Text (.txt), Markdown (.md), or JSON format files are supported for vector embedding.');
+            }
+        }
+
+        // Render conversation messages
+        function renderMessages() {
+            const currentSession = sessions[currentSessionId];
+            if (!currentSession || currentSession.messages.length === 0) {
+                emptyState.classList.remove('hidden');
+                messagesContainer.classList.add('hidden');
+                activeSourcesPanel.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            messagesContainer.classList.remove('hidden');
+            messagesContainer.innerHTML = '';
+
+            currentSession.messages.forEach((msg, msgIndex) => {
+                const bubble = document.createElement('div');
+                bubble.className = msg.role === 'user' ? 
+                    'flex flex-col items-end w-full animate__animated animate__fadeIn' :
+                    'flex flex-col items-start w-full animate__animated animate__fadeIn';
+
+                const inner = document.createElement('div');
+                inner.className = msg.role === 'user' ? 
+                    'max-w-[80%] bg-gradient-to-br from-brand-500 to-indigo-600 text-white rounded-2xl rounded-tr-sm px-5 py-3.5 text-xs shadow-md font-semibold select-text relative border border-brand-400/20' :
+                    'max-w-[90%] bg-white/70 dark:bg-dark-900/60 backdrop-blur-md text-slate-800 dark:text-slate-100 rounded-2xl rounded-tl-sm px-6 py-5 text-xs border border-slate-200/80 dark:border-dark-800/80 shadow-md relative leading-relaxed';
+
+                const textContainerId = `msg_text_${currentSessionId}_${msgIndex}`;
+                let contentHTML = `<div id="${textContainerId}" data-raw-content="${escapeHtml(msg.content)}">${parseMarkdown(msg.content)}</div>`;
+
+                // Reasoning expandable panel
+                if (msg.reasoning && msg.reasoning.length > 0) {
+                    contentHTML += `
+                        <div class="mt-4 pt-3 border-t border-slate-200/50 dark:border-dark-800/50 select-none">
+                            <details class="group">
+                                <summary class="flex items-center justify-between text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase tracking-wider cursor-pointer select-none outline-none">
+                                    <span class="flex items-center gap-1.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                                        Agent Reasoning Operations (${msg.reasoning.length} states)
+                                    </span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="group-open:rotate-180 transition-transform"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="mt-3 pl-3 border-l border-slate-200 dark:border-dark-800 space-y-3.5 text-[11px] text-slate-500 dark:text-slate-400 animate__animated animate__fadeIn font-medium select-text">
+                                    ${msg.reasoning.map(step => `
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <span class="font-bold text-slate-700 dark:text-slate-300">Phase ${step.step}: ${escapeHtml(step.action)}</span>
+                                                <span class="text-[9px] font-mono font-bold bg-slate-100 dark:bg-dark-950 px-1.5 py-0.5 rounded text-brand-500 dark:text-brand-400">${(step.confidence * 100).toFixed(0)}% Match</span>
+                                            </div>
+                                            <p class="italic text-slate-400 dark:text-slate-500 mb-1 pl-1">Thought: ${escapeHtml(step.thought)}</p>
+                                            <div class="bg-slate-50/50 dark:bg-dark-950/40 p-2 rounded-lg font-mono text-[9px] leading-relaxed select-text border border-slate-200/30 dark:border-dark-850 overflow-x-auto">Result: ${escapeHtml(step.result)}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </details>
+                        </div>
+                    `;
+                }
+
+                // Tools logs collapsible
+                if (msg.tools_used && msg.tools_used.length > 0) {
+                    contentHTML += `
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-200/30 dark:border-dark-800/30 select-none">
+                            <details class="group">
+                                <summary class="flex items-center justify-between text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider cursor-pointer select-none outline-none">
+                                    <span class="flex items-center gap-1.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9M3 20v-8a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v8M3 12V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6M13 20v-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4M13 14V9a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/></svg>
+                                        Tool Executions (${msg.tools_used.length})
+                                    </span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="group-open:rotate-180 transition-transform"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="mt-2.5 pl-3 border-l border-slate-200 dark:border-dark-800 space-y-2 text-[10px] text-slate-500 dark:text-slate-400 animate__animated animate__fadeIn font-mono select-text">
+                                    ${msg.tools_used.map(tool => `
+                                        <div class="bg-slate-100/50 dark:bg-dark-950/40 p-2.5 rounded-lg border border-slate-200/40 dark:border-dark-850 text-[9px]">
+                                            <span class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(tool.name)}()</span>
+                                            <div class="text-slate-400 mt-1 pl-1">Args: ${escapeHtml(JSON.stringify(tool.parameters))}</div>
+                                            <div class="text-slate-500 mt-0.5 pl-1">Response: ${escapeHtml(JSON.stringify(tool.result))}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </details>
+                        </div>
+                    `;
+                }
+
+                // Stats and speech bar for Bot responses
+                if (msg.role === 'assistant') {
+                    const duration = msg.processing_time ? `${msg.processing_time.toFixed(1)}s` : '0.0s';
+                    const score = msg.confidence ? `${(msg.confidence * 100).toFixed(0)}%` : 'N/A';
+                    
+                    contentHTML += `
+                        <div class="mt-3.5 flex items-center justify-between text-[10px] font-bold text-slate-400 dark:text-dark-500 border-t border-slate-200/40 dark:border-dark-800/40 pt-2.5 select-none">
+                            <div class="flex items-center gap-3">
+                                <span class="flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                    Latency: ${duration}
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    Confidence: <span class="text-brand-500 dark:text-brand-400">${score}</span>
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-1.5 opacity-60 hover:opacity-100 transition-opacity">
+                                <button onclick="readOutLoud('${textContainerId}')" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-dark-850 text-slate-400 hover:text-brand-500" title="Listen to response">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                                </button>
+                                <button onclick="copyEntireMessage('${textContainerId}', this)" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-dark-850 text-slate-400 hover:text-brand-500" title="Copy answer">
+                                    <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                inner.innerHTML = contentHTML;
+                bubble.appendChild(inner);
+                messagesContainer.appendChild(bubble);
+            });
+
+            // Update Right Side Active Sources with sources from the last assistant message
+            const lastAssistantMsg = [...currentSession.messages].reverse().find(m => m.role === 'assistant');
+            if (lastAssistantMsg && lastAssistantMsg.sources && lastAssistantMsg.sources.length > 0) {
+                activeSourcesPanel.classList.remove('hidden');
+                activeSourcesList.innerHTML = '';
+                lastAssistantMsg.sources.forEach(src => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-800 rounded-xl p-3 shadow-xs select-none';
+                    const conf = (src.score * 100).toFixed(0);
+                    
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between mb-1.5 select-text">
+                            <span class="text-[10px] font-bold truncate text-slate-700 dark:text-slate-200 max-w-[70%]" title="${escapeHtml(src.source)}">${escapeHtml(src.source)}</span>
+                            <span class="text-[8.5px] px-1.5 py-0.5 rounded font-bold font-mono ${src.score > 0.65 ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100/30' : 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-500 border border-amber-100/30'}">${conf}% Match</span>
+                        </div>
+                        <p class="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-dark-950/40 p-2 rounded-lg border border-slate-100 dark:border-dark-800/40 select-text overflow-hidden line-clamp-3">${escapeHtml(src.content)}</p>
+                    `;
+                    activeSourcesList.appendChild(item);
+                });
+            } else {
+                activeSourcesPanel.classList.add('hidden');
+            }
+
+            // Scroll stream to bottom
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Markdown text parser
+        function parseMarkdown(text) {
+            if (!text) return '';
+            let html = text;
+
+            // Escaping HTML entity characters for security
+            html = escapeHtml(html);
+
+            // Code blocks parser (matching fenced code ```lang code ```)
+            window.codeBlocksMap = window.codeBlocksMap || {};
+            html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
+                const codeId = 'code_' + Math.random().toString(36).substr(2, 9);
+                const cleanCode = code.trim();
+                window.codeBlocksMap[codeId] = cleanCode;
+                
+                return `
+                <div class="relative group my-3 font-mono text-[10.5px] rounded-xl overflow-hidden border border-slate-200 dark:border-dark-800/80 shadow-xs">
+                    <div class="flex items-center justify-between px-3.5 py-2 bg-slate-100/80 dark:bg-dark-950 border-b border-slate-200 dark:border-dark-800/80 text-[9px] font-bold text-slate-500 dark:text-slate-400 select-none uppercase tracking-wider">
+                        <span>${lang || 'code'}</span>
+                        <button onclick="copyCodeBlock('${codeId}', this)" class="flex items-center gap-1 hover:text-brand-500 dark:hover:text-brand-400 transition-colors">
+                            <svg class="w-3 h-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                    <pre class="p-3.5 bg-slate-50/50 dark:bg-dark-950/20 overflow-x-auto text-slate-700 dark:text-slate-300 select-text"><code>${escapeHtml(cleanCode)}</code></pre>
+                </div>`;
+            });
+
+            // Bold styling: **bold text**
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            // Inline Code styling: `code`
+            html = html.replace(/`(.*?)`/g, '<code class="bg-slate-100 dark:bg-dark-850 text-brand-600 dark:text-brand-400 font-mono text-[10px] px-1.5 py-0.5 rounded border border-slate-200/50 dark:border-dark-800/30">$1</code>');
+
+            // Bullet points: - items
+            html = html.replace(/^\s*-\s+(.*?)$/gm, '<li class="ml-4 list-disc text-xs leading-relaxed my-1 select-text">$1</li>');
+
+            // Headings: ### header
+            html = html.replace(/^\s*###\s+(.*?)$/gm, '<h5 class="text-xs font-bold text-slate-800 dark:text-slate-100 mt-3 mb-1 select-text">$1</h5>');
+            html = html.replace(/^\s*##\s+(.*?)$/gm, '<h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-4 mb-2 select-text">$1</h4>');
+
+            // Checkboxes: - [x] or - [ ]
+            html = html.replace(/\[x\]/gi, '<input type="checkbox" checked disabled class="mr-1.5 accent-brand-500 rounded" />');
+            html = html.replace(/\[\s\]/g, '<input type="checkbox" disabled class="mr-1.5 rounded" />');
+
+            // Links: [text](href)
+            html = html.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" class="text-brand-500 dark:text-brand-400 font-bold hover:underline select-none">$1</a>');
+
+            // Parsing tables line-by-line helper
+            html = parseTablesInHtml(html);
+
+            // Newline lines mapper
+            html = html.replace(/\n/g, '<br/>');
+
+            return html;
+        }
+
+        // Custom HTML table parsing logic
+        function parseTablesInHtml(text) {
+            const lines = text.split('\n');
+            let inTable = false;
+            let tableHTML = '';
+            let parsedLines = [];
+
+            for(let i=0; i<lines.length; i++) {
+                const line = lines[i].trim();
+                // Match table pipe line
+                if (line.startsWith('|') && line.endsWith('|')) {
+                    if (!inTable) {
+                        inTable = true;
+                        tableHTML = '<div class="overflow-x-auto my-4 rounded-xl border border-slate-200 dark:border-dark-800/80 shadow-xs"><table class="min-w-full divide-y divide-slate-200 dark:divide-dark-800/80 text-left text-[10.5px]">';
+                    }
+                    
+                    const cells = line.split('|').map(c => c.trim()).filter((c, idx, arr) => idx > 0 && idx < arr.length - 1);
+                    
+                    // Check if it's separator header line
+                    if (cells.every(c => c.startsWith(':') || c.startsWith('-') || c.endsWith(':') || c.endsWith('-'))) {
+                        // skip divider
+                        continue;
+                    }
+
+                    // Treat first line of table as Header
+                    if (tableHTML.indexOf('</thead>') === -1 && tableHTML.indexOf('<tbody>') === -1) {
+                        tableHTML += '<thead class="bg-slate-50 dark:bg-dark-950/40 text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider"><tr>';
+                        cells.forEach(c => {
+                            tableHTML += `<th class="px-4 py-2 border-b border-slate-200 dark:border-dark-800/60">${c}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody class="divide-y divide-slate-100 dark:divide-dark-850 bg-transparent">';
+                    } else {
+                        tableHTML += '<tr class="hover:bg-slate-50/50 dark:hover:bg-dark-900/20 transition-colors">';
+                        cells.forEach(c => {
+                            tableHTML += `<td class="px-4 py-2.5 text-slate-600 dark:text-slate-300 font-medium">${c}</td>`;
+                        });
+                        tableHTML += '</tr>';
+                    }
+                } else {
+                    if (inTable) {
+                        inTable = false;
+                        tableHTML += '</tbody></table></div>';
+                        parsedLines.push(tableHTML);
+                        tableHTML = '';
+                    }
+                    parsedLines.push(lines[i]);
+                }
+            }
+            if (inTable) {
+                tableHTML += '</tbody></table></div>';
+                parsedLines.push(tableHTML);
+            }
+            return parsedLines.join('\n');
+        }
+
+        // HTML escaping logic to protect DOM from XSS scripts injection
+        function escapeHtml(text) {
+            if (typeof text !== 'string') return text;
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Actions wiring
+        newChatBtn.onclick = createNewSession;
+        ingestBtn.onclick = ingestCustomDocument;
+        sendBtn.onclick = submitQuery;
+        messageInput.onkeypress = (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitQuery();
+            }
+        };
+
+        // Window entry point init
+        window.addEventListener('load', () => {
+            initTheme();
+            initSidebars();
+            loadSessions();
+            checkHealth();
+            loadLibraryDocuments();
+            // Refresh health state status every 25 seconds
+            setInterval(checkHealth, 25000);
+        });
+    </script>
+</body>
+</html>
